@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thumbnail Maker - Date Overlay</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-color: #f8fafc;
+      --accent-color: #2c175f;
+      --accent-hover: #3d2182;
+      --border-color: #334155;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    .container {
+      max-width: 900px;
+      width: 100%;
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      padding: 24px;
+      box-sizing: border-box;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    p.subtitle {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+      background: rgba(15, 23, 42, 0.5);
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    input[type="text"] {
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      color: var(--text-color);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent-color);
+    }
+
+    .upload-zone {
+      border: 2px dashed #475569;
+      border-radius: 12px;
+      padding: 24px 20px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(30, 41, 59, 0.5);
+      transition: all 0.2s ease;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent-color);
+      background: rgba(44, 23, 95, 0.15);
+    }
+
+    .upload-zone svg {
+      width: 40px;
+      height: 40px;
+      fill: #94a3b8;
+    }
+
+    .upload-zone p {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
+
+    .upload-zone span {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    .preview-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #090d16;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      margin-bottom: 24px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    }
+
+    #thumbnailCanvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      padding: 12px 32px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+      box-shadow: 0 4px 12px rgba(44, 23, 95, 0.4);
+    }
+
+    .btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background-color: #334155;
+      color: #f8fafc;
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover {
+      background-color: #475569;
+    }
+
+    #fileInput {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>Thumbnail Generator</h1>
+      <p class="subtitle">Upload or paste screenshot, date overlays in MM/DD with deep purple stroke</p>
+    </header>
+
+    <div class="controls">
+      <div class="control-row">
+        <div class="control-group">
+          <label for="dateInput">Date Text (Change if needed)</label>
+          <input type="text" id="dateInput" placeholder="e.g. 12/2">
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*">
+
+    <div class="upload-zone" id="dropZone">
+      <svg viewBox="0 0 24 24">
+        <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+      </svg>
+      <p>Click, drag & drop, or paste (Ctrl+V) your video screenshot here</p>
+      <span>Stretched to full 16:9 thumbnail (1280×720)</span>
+    </div>
+
+    <div class="preview-container">
+      <canvas id="thumbnailCanvas" width="1280" height="720"></canvas>
+    </div>
+
+    <div class="button-group">
+      <button class="btn btn-secondary" id="resetBtn">Clear Image</button>
+      <button class="btn" id="downloadBtn">Download JPG</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('thumbnailCanvas');
+    const ctx = canvas.getContext('2d');
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const dateInput = document.getElementById('dateInput');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let uploadedImage = null;
+
+    // Locked values
+    const FONT_SIZE = 160;
+    const STROKE_WIDTH = 14;
+    const STROKE_COLOR = '#2c175f'; // Deep purple stroke
+
+    // 1. Get today's date formatted as m/d (no leading zeros)
+    function getTodayMMDD() {
+      const today = new Date();
+      const month = today.getMonth() + 1; // 1-12
+      const day = today.getDate();       // 1-31
+      return `${month}/${day}`;
+    }
+
+    // Set initial date in text input
+    dateInput.value = getTodayMMDD();
+
+    // 2. Initial Canvas Placeholder
+    function drawPlaceholder() {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Guide text
+      ctx.fillStyle = '#64748b';
+      ctx.font = '32px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Thumbnail Preview (1280 x 720)', canvas.width / 2, canvas.height / 2 - 20);
+      ctx.font = '20px Arial, sans-serif';
+      ctx.fillText('Upload or paste screenshot to see live preview', canvas.width / 2, canvas.height / 2 + 20);
+
+      drawDateOverlay();
+    }
+
+    // 3. Draw Date Text Overlay in Arial Bold with 14px Purple Stroke (#2c175f) and 160px Size
+    function drawDateOverlay() {
+      const text = dateInput.value.trim();
+      if (!text) return;
+
+      ctx.save();
+      // Top-left padding
+      const paddingX = 40;
+      const paddingY = 40 + FONT_SIZE * 0.85; // Natural vertical offset for caps
+
+      ctx.font = `bold ${FONT_SIZE}px "Arial", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      // Deep Purple Stroke (#2c175f)
+      ctx.strokeStyle = STROKE_COLOR;
+      ctx.lineWidth = STROKE_WIDTH * 2; // double size for full outer stroke border
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.strokeText(text, paddingX, paddingY);
+
+      // White Fill inside
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(text, paddingX, paddingY);
+
+      ctx.restore();
+    }
+
+    // 4. Render Canvas (Stretched Image + Overlay)
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (uploadedImage) {
+        // Stretched to fit the entire thumbnail as requested
+        ctx.drawImage(uploadedImage, 0, 0, canvas.width, canvas.height);
+      } else {
+        drawPlaceholder();
+        return;
+      }
+
+      drawDateOverlay();
+    }
+
+    // 5. Image Loader Helper
+    function loadImage(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          uploadedImage = img;
+          render();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 6. Interaction Handlers
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        loadImage(e.target.files[0]);
+      }
+    });
+
+    // Drag and Drop
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) {
+        loadImage(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Paste from clipboard (Ctrl+V)
+    document.addEventListener('paste', (e) => {
+      const items = e.clipboardData.items;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image') !== -1) {
+          const file = items[i].getAsFile();
+          loadImage(file);
+          break;
+        }
+      }
+    });
+
+    // Live update when text changes
+    dateInput.addEventListener('input', render);
+
+    resetBtn.addEventListener('click', () => {
+      uploadedImage = null;
+      fileInput.value = '';
+      drawPlaceholder();
+    });
+
+    // 7. Download JPG Export
+    downloadBtn.addEventListener('click', () => {
+      if (!uploadedImage) {
+        alert('Please upload or paste an image first!');
+        return;
+      }
+
+      const rawText = dateInput.value.trim() || 'thumbnail';
+      // Clean up string for filename (replace "/" with "-" for valid names)
+      const safeFilename = rawText.replace(/\//g, '-').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const filename = `${safeFilename}.jpg`;
+
+      // Convert canvas to JPG
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+      
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = dataUrl;
+      link.click();
+    });
+
+    // Initialize
+    drawPlaceholder();
+  </script>
+</body>
+</html>
