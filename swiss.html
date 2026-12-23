@@ -1,0 +1,234 @@
+<script>
+(()=>{
+"use strict";
+// LOCKED SCORING RULES: change these three lines once you've decided
+const RULES={points:{win:3,draw:1,loss:0},
+  tiebreakers:["omw","buchholz","head","diff"],
+  omwFloor:true};
+
+const $=id=>document.getElementById(id), KEY="scarlet-swiss-v2";
+let state={players:[],rounds:[],mode:"limit",limit:4,doubleLoss:false,started:false,finished:false,pending:null};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>`${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const player=id=>state.players.find(p=>p.id===id);
+const nameOf=id=>player(id)?.name||"Unknown";
+const active=()=>state.players.filter(p=>!p.dropped);
+const current=()=>state.rounds.at(-1)||null;
+const complete=r=>!!r&&r.matches.every(m=>m.bye||m.result);
+const taken=(name,id)=>state.players.some(p=>p.id!==id&&p.name.toLocaleLowerCase()===name.toLocaleLowerCase());
+const say=(el,msg,type="")=>{$(el).textContent=msg;$(el).className="status "+type};
+let timer;
+function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(timer);timer=setTimeout(()=>$("toast").classList.remove("show"),2500)}
+function ask(title,msg,label,action){$("modalTitle").textContent=title;$("modalMessage").textContent=msg;$("modalConfirm").textContent=label;$("modalBackdrop").classList.add("open");const close=()=>$("modalBackdrop").classList.remove("open");$("modalCancel").onclick=close;$("modalConfirm").onclick=()=>{close();action()}}
+function show(which){$("setupScreen").classList.toggle("active",which==="setup");$("tournamentScreen").classList.toggle("active",which==="tournament")}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function stats(p){
+  let wins=0,draws=0,losses=0,points=0,diff=0,byes=0,opponents=[];
+  for(const r of state.rounds)for(const m of r.matches){
+    if(m.bye){if(m.a===p.id){wins++;byes++;points+=RULES.points.win}continue}
+    if((m.a!==p.id&&m.b!==p.id)||!m.result)continue;
+    const isA=m.a===p.id;
+    if(m.result==="D"){draws++;points+=RULES.points.draw}
+    else if(m.result===(isA?"A":"B")){wins++;points+=RULES.points.win}
+    else{losses++;points+=RULES.points.loss}
+    opponents.push(player(isA?m.b:m.a));
+    if(m.scoreA!==null||m.scoreB!==null)diff+=(isA?1:-1)*((m.scoreA||0)-(m.scoreB||0));
+  }
+  return{wins,draws,losses,points,diff,byes,opponents};
+}
+function winRate(p){const s=stats(p),n=s.wins+s.draws+s.losses,r=n?s.points/(n*RULES.points.win):0;return RULES.omwFloor?Math.max(.33,r):r}
+function fullStats(p){const s=stats(p),o=s.opponents;return{...s,omw:o.length?o.reduce((t,x)=>t+winRate(x),0)/o.length:0,buchholz:o.reduce((t,x)=>t+stats(x).points,0)}}
+const played=(a,b)=>state.rounds.some(r=>r.matches.some(m=>!m.bye&&((m.a===a&&m.b===b)||(m.a===b&&m.b===a))));
+
+// Sort by points, then split each tied group by the next tiebreaker
+function standings(){
+  const keys=["points",...RULES.tiebreakers];
+  function rank(group,i){
+    if(group.length<2||i>=keys.length)return group.sort((a,b)=>a.seed-b.seed);
+    const k=keys[i],ids=new Set(group.map(p=>p.id));
+    const allMet=k==="head"&&group.every(a=>group.every(b=>a===b||played(a.id,b.id)));
+    const value=p=>{
+      if(k!=="head")return fullStats(p)[k];
+      if(!allMet)return 0;
+      let t=0;
+      for(const r of state.rounds)for(const m of r.matches){
+        if(m.bye||!ids.has(m.a)||!ids.has(m.b)||(m.a!==p.id&&m.b!==p.id))continue;
+        t+=m.result==="D"?RULES.points.draw:m.result===(m.a===p.id?"A":"B")?RULES.points.win:0;
+      }
+      return t;
+    };
+    const rows=group.map(p=>({p,v:value(p)})).sort((a,b)=>b.v-a.v),out=[];
+    for(let s=0,e=1;s<rows.length;s=e++){
+      while(e<rows.length&&Math.abs(rows[e].v-rows[s].v)<1e-9)e++;
+      out.push(...rank(rows.slice(s,e).map(x=>x.p),i+1));
+    }
+    return out;
+  }
+  return rank(active(),0);
+}
+
+// Backtracking search for a round with no rematches
+function solve(list,budget){
+  if(!list.length)return[];
+  if(--budget.n<0)return null;
+  const [first,...rest]=list,pts=stats(first).points;
+  const options=rest.filter(p=>!played(first.id,p.id)).sort((a,b)=>Math.abs(pts-stats(a).points)-Math.abs(pts-stats(b).points));
+  for(const second of options){
+    const tail=solve(rest.filter(p=>p!==second),budget);
+    if(tail)return[[first,second],...tail];
+  }
+  return null;
+}
+const match=(a,b)=>({a,b,bye:!b,result:null,scoreA:null,scoreB:null});
+function makePairings(){
+  const order=state.rounds.length?standings():active().sort((a,b)=>a.seed-b.seed);
+  let byes=[null];
+  if(order.length%2)byes=[...order].reverse().sort((a,b)=>stats(a).byes-stats(b).byes);
+  for(const bye of byes){
+    const pairs=solve(order.filter(p=>p!==bye),{n:5000});
+    if(pairs)return[...pairs.map(([a,b])=>match(a.id,b.id)),...(bye?[match(bye.id,null)]:[])];
+  }
+  // A rematch is unavoidable (or the search limit was hit)
+  const left=order.filter(p=>p!==byes[0]),out=[];
+  while(left.length){const a=left.shift();let i=left.findIndex(b=>!played(a.id,b.id));out.push(match(a.id,left.splice(Math.max(i,0),1)[0].id))}
+  if(byes[0])out.push(match(byes[0].id,null));
+  return out;
+}
+
+function ended(){
+  if(active().length<2)return true;
+  if(!state.rounds.length)return false;
+  if(state.mode==="limit")return state.rounds.length>=state.limit;
+  return active().filter(p=>!stats(p).losses).length<=1||state.rounds.length>=Math.ceil(Math.log2(state.players.length))+2;
+}
+function propose(){state.pending={number:state.rounds.length+1,matches:makePairings()}}
+function next(){
+  const r=current();
+  if(state.pending){$("pairingPreview").scrollIntoView({behavior:"smooth"});return}
+  if(r&&!complete(r))return;
+  if(ended()){state.finished=true;render();say("tournamentStatus","Tournament complete.","success");return}
+  propose();render();$("pairingPreview").scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+function renderSetup(){
+  const list=state.players;
+  $("playerCount").textContent=`${list.length} player${list.length===1?"":"s"}`;
+  $("participantList").innerHTML=list.length?list.map((p,i)=>`<div class="participant"><span class="drag-handle">${i+1}</span><span class="participant-name">${esc(p.name)}</span><span class="participant-actions"><button class="icon-btn" data-rename="${p.id}">✎</button><button class="icon-btn" data-remove="${p.id}">×</button></span></div>`).join(""):'<div class="empty-state">Your participant list will appear here.</div>';
+}
+function rename(id){
+  const p=player(id),name=prompt("New participant name:",p.name)?.trim();
+  if(!name)return;
+  if(taken(name,id)){toast("That name is already in use.");return}
+  p.name=name;render();
+}
+function drop(id){
+  ask("Drop participant?",`${nameOf(id)} will leave future pairings. Past results still count for opponents. An unfinished match becomes a win for the opponent.`,"Drop player",()=>{
+    player(id).dropped=true;
+    for(const m of current()?.matches||[])if(!m.bye&&!m.result&&(m.a===id||m.b===id))m.result=m.a===id?"B":"A";
+    if(state.pending){state.pending=null;if(!ended())propose()}
+    if(active().length<2)state.finished=true;
+    render();toast("Participant dropped.");
+  });
+}
+
+function renderTournament(){
+  const r=current(),p=state.pending,locked=!!p||state.finished;
+  $("pairingPreview").classList.toggle("hidden",!p);
+  if(p){$("previewTitle").textContent=`Proposed round ${p.number}`;$("previewList").innerHTML=p.matches.map((m,i)=>`<div class="preview-pair"><span>${m.bye?esc(nameOf(m.a))+" (bye)":`${esc(nameOf(m.a))} vs ${esc(nameOf(m.b))}`}</span><span>${m.bye?"Bye":"Match "+(i+1)}</span></div>`).join("")}
+  const label=m=>!m.result?"Awaiting result":m.result==="D"?"Draw":m.result==="X"?"Double loss":nameOf(m.result==="A"?m.a:m.b)+" wins";
+  $("pairings").innerHTML=r?r.matches.map((m,i)=>{
+    if(m.bye)return`<div class="bye-card"><strong>${esc(nameOf(m.a))}</strong><span class="match-status done">BYE · ${RULES.points.win} points</span></div>`;
+    const btn=(res,text,cls="")=>`<button class="result-btn ${cls} ${m.result===res?"selected":""}" data-match="${i}" data-result="${res}" ${locked?"disabled":""}>${text}</button>`;
+    const score=side=>`<input type="number" min="0" step="1" placeholder="0" data-score="${i}" data-side="${side}" value="${m["score"+side]??""}" ${locked?"disabled":""}>`;
+    return`<article class="match-card ${m.result?"completed":""}"><div class="match-top"><span class="match-id">Match ${i+1}</span><span class="match-status ${m.result?"done":""}">${esc(label(m))}</span></div><div class="match-players"><div class="match-player">${esc(nameOf(m.a))}</div><div class="versus">VS</div><div class="match-player right">${esc(nameOf(m.b))}</div></div><div class="result-buttons">${btn("A",esc(nameOf(m.a))+" wins")}${btn("D","Draw","draw")}${btn("B",esc(nameOf(m.b))+" wins")}${state.doubleLoss?btn("X","Double loss","double"):""}</div><div class="score-row"><span>Game score</span>${score("A")}<span>–</span>${score("B")}</div></article>`;
+  }).join(""):'<div class="empty-state">Confirm round 1 pairings to begin.</div>';
+  $("pairingHeading").textContent=r?`Round ${r.number} pairings`:"Pairings";
+  $("pairingDescription").textContent=p?"Results are locked while you review. Cancel to edit them.":"Record a result for every match.";
+  $("standingsBody").innerHTML=standings().map((x,i)=>{const s=stats(x);return`<tr><td class="rank">${i+1}</td><td>${esc(x.name)}</td><td>${s.wins}-${s.draws}-${s.losses}</td><td class="points">${s.points}</td></tr>`}).join("");
+  $("roundHistory").innerHTML=state.rounds.map(rd=>`<div class="history-item"><strong>Round ${rd.number}</strong><br>${rd.matches.map(m=>m.bye?esc(nameOf(m.a))+" bye":`${esc(nameOf(m.a))} vs ${esc(nameOf(m.b))}: ${esc(label(m))}`).join("<br>")}</div>`).join("")||'<p class="muted small">No rounds yet.</p>';
+  const all=state.rounds.flatMap(x=>x.matches),num=r?.number||1;
+  $("statPlayers").textContent=active().length;$("statRounds").textContent=state.rounds.length;
+  $("statMatches").textContent=`${all.filter(m=>m.bye||m.result).length} / ${all.length}`;
+  $("statUndefeated").textContent=active().filter(x=>!stats(x).losses).length;
+  $("roundNumber").textContent=String(num).padStart(2,"0");
+  $("tournamentHeading").textContent=state.finished?"Tournament complete":`Round ${num}`;
+  $("nextRound").disabled=state.finished||(!!r&&!complete(r));
+  $("nextRound").textContent=state.finished?"Complete":p?"Review pairings":!r?"Prepare round 1":complete(r)&&ended()?"Finish tournament":"Prepare next round";
+  $("liveDoubleLoss").checked=state.doubleLoss;$("liveRoundMode").value=state.mode;$("liveRoundLimit").value=state.limit;
+  $("liveParticipants").innerHTML=active().map(x=>`<div class="participant" style="grid-template-columns:1fr auto"><span class="participant-name">${esc(x.name)}</span><span><button class="icon-btn" data-rename="${x.id}">Rename</button><button class="icon-btn" data-drop="${x.id}">Drop</button></span></div>`).join("");
+}
+function render(){renderSetup();if(state.started)renderTournament();save()}
+function restart(){
+  state.rounds=[];state.pending=null;state.started=state.finished=false;
+  state.players.forEach(p=>delete p.dropped);
+  $("roundMode").value=state.mode;$("roundLimit").value=state.limit;$("doubleLoss").checked=state.doubleLoss;
+  $("roundMode").onchange();$("settingsPanel").open=false;show("setup");render();
+}
+
+// Remove the scoring UI, keeping the double-loss toggle
+$("winPoints").closest("section").remove();
+$("liveRoundMode").closest(".setting-block").appendChild($("liveDoubleLoss").closest(".field"));
+$("saveScoring").closest(".setting-block").remove();
+$("participantList").nextElementSibling.textContent="Round 1 pairings are random. Names must be unique.";
+
+$("addPlayers").onclick=()=>{
+  for(const name of $("playerInput").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))if(!taken(name))state.players.push({id:uid(),name,seed:0});
+  $("playerInput").value="";render();
+};
+$("clearInput").onclick=()=>$("playerInput").value="";
+$("startTournament").onclick=()=>{
+  const mode=$("roundMode").value,limit=Math.floor(Number($("roundLimit").value));
+  if(state.players.length<2)return say("setupStatus","Add at least two participants first.","error");
+  if(mode==="limit"&&!(limit>=1&&limit<=30))return say("setupStatus","Choose 1 to 30 rounds.","error");
+  Object.assign(state,{mode,limit,doubleLoss:$("doubleLoss").checked,rounds:[],started:true,finished:false});
+  shuffle(state.players.map((_,i)=>i)).forEach((seed,i)=>state.players[i].seed=seed);
+  propose();show("tournament");render();
+};
+$("confirmPairings").onclick=()=>{state.rounds.push(state.pending);state.pending=null;render()};
+$("cancelPreview").onclick=()=>{state.pending=null;render()};
+$("nextRound").onclick=next;
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const d=b.dataset;
+  if(d.rename)rename(d.rename);
+  if(d.drop)drop(d.drop);
+  if(d.remove){state.players=state.players.filter(p=>p.id!==d.remove);render()}
+  if(d.result){const m=current().matches[d.match];m.result=m.result===d.result?null:d.result;render()}
+});
+$("pairings").addEventListener("change",e=>{
+  const d=e.target.dataset;if(!d.score)return;
+  current().matches[d.score]["score"+d.side]=e.target.value===""?null:Math.max(0,Math.floor(Number(e.target.value)||0));
+  render();
+});
+$("liveDoubleLoss").onchange=e=>{state.doubleLoss=e.target.checked;render()};
+$("addDuring").onclick=()=>{
+  const name=$("addDuringName").value.trim();
+  if(!name)return;
+  if(taken(name))return toast("That name is already in use.");
+  ask("Add participant and restart?","All rounds and results will be cleared.","Restart",()=>{state.players.push({id:uid(),name,seed:0});$("addDuringName").value="";restart()});
+};
+$("saveFormat").onclick=()=>{
+  const mode=$("liveRoundMode").value,limit=Math.floor(Number($("liveRoundLimit").value));
+  if(mode==="limit"&&!(limit>=1&&limit<=30))return toast("Choose 1 to 30 rounds.");
+  ask("Change format and restart?","All rounds and results will be cleared.","Restart",()=>{state.mode=mode;state.limit=limit;restart()});
+};
+$("resetTournament").onclick=()=>ask("Reset tournament?","All rounds and results will be cleared. Players are kept.","Reset",restart);
+$("exportCsv").onclick=()=>{
+  const rows=[["Rank","Player","Wins","Draws","Losses","Points","OMW %","Buchholz","Game Differential","Byes"]];
+  standings().forEach((p,i)=>{const s=fullStats(p);rows.push([i+1,p.name,s.wins,s.draws,s.losses,s.points,(s.omw*100).toFixed(2),s.buchholz,s.diff,s.byes])});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n")],{type:"text/csv"}));
+  a.download="scarlet-swiss-standings.csv";a.click();
+};
+$("openSettings").onclick=()=>{$("settingsPanel").open=true;$("settingsPanel").scrollIntoView({behavior:"smooth"})};
+$("closeSettings").onclick=()=>$("settingsPanel").open=false;
+$("roundMode").onchange=()=>$("roundLimit").disabled=$("roundMode").value!=="limit";
+
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved?.players)state=saved}catch(e){}
+$("roundMode").value=state.mode;$("roundLimit").value=state.limit;$("doubleLoss").checked=state.doubleLoss;$("roundMode").onchange();
+if(state.started)show("tournament");
+render();
+})();
+</script>
