@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>maroondollars dobrosław</title>
+  <style>
+    :root {
+      --bg-main: #0d0e14;
+      --bg-glow: #1d2133;
+      --bg-surface: #171924;
+      --border-main: #3a4256;
+      --accent-main: #c81d3a;
+      --text-main: #e6e8f0;
+      --text-muted: #7a8296;
+      --text-hover: #ffffff;
+      --hover-bg: rgba(200, 29, 58, 0.14);
+      --accent-shadow: rgba(200, 29, 58, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image: radial-gradient(circle at 50% 0%, var(--bg-glow) 0%, var(--bg-main) 72%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+
+    .project-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .project-btn {
+      display: block;
+      width: 100%;
+      padding: 1rem 1.25rem;
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border: 1px solid var(--border-main);
+      border-left: 3px solid var(--accent-main);
+      clip-path: polygon(
+        0 0, calc(100% - 10px) 0, 100% 10px,
+        100% 100%, 10px 100%, 0 calc(100% - 10px)
+      );
+      transition: all 0.2s ease;
+    }
+
+    .project-btn:hover {
+      background-color: var(--hover-bg);
+      border-color: var(--accent-main);
+      color: var(--text-hover);
+      box-shadow: 0 0 14px var(--accent-shadow);
+      transform: translateY(-1px);
+    }
+
+    .project-btn:active {
+      transform: translateY(0);
+    }
+
+    .footer {
+      margin-top: 2.25rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--border-main);
+      font-size: 0.82rem;
+      font-weight: 400;
+      letter-spacing: 0.18em;
+      text-transform: none;
+      color: var(--text-muted);
+      position: relative;
+    }
+
+    .footer::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 7px;
+      height: 7px;
+      background-color: var(--accent-main);
+      box-shadow: 0 0 8px var(--accent-shadow);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <nav class="project-list">
+      <!--
+        === HOW TO ADD A NEW BUTTON ===
+        1. Copy the template below and paste it above the "END OF PROJECT BUTTONS" comment.
+        2. Replace https://YOUR-LINK-HERE with your project URL (or /repo-name/ for another repo on your GitHub Pages site).
+        3. Replace Your Project Name with the text you want on the button.
+        4. Delete target="_blank" rel="noopener noreferrer" if you want it to open in the same tab.
+
+        TEMPLATE:
+        <a href="https://YOUR-LINK-HERE" class="project-btn" target="_blank" rel="noopener noreferrer">
+          Your Project Name
+        </a>
+      -->
+
+      <a href="https://example.com" class="project-btn" target="_blank" rel="noopener noreferrer">
+        Thumbnail Editor
+      </a>
+
+      <a href="https://example.com" class="project-btn" target="_blank" rel="noopener noreferrer">
+        SVG Emblem Tool
+      </a>
+
+      <a href="https://example.com" class="project-btn" target="_blank" rel="noopener noreferrer">
+        Multiplayer Puzzle
+      </a>
+
+      <!-- === END OF PROJECT BUTTONS === -->
+    </nav>
+
+    <p class="footer">maroondollars dobrosław</p>
+  </main>
+
+  <script>
+    const palettes = [
+      {
+        "--bg-main": "#0b0e17",
+        "--bg-glow": "#19223d",
+        "--bg-surface": "#161c2e",
+        "--border-main": "#2c3857",
+        "--accent-main": "#00e5ff",
+        "--text-main": "#eef3ff",
+        "--text-muted": "#7d8db3",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(255, 42, 133, 0.16)",
+        "--accent-shadow": "rgba(0, 229, 255, 0.35)"
+      },
+      {
+        "--bg-main": "#0d140f",
+        "--bg-glow": "#17261c",
+        "--bg-surface": "#132018",
+        "--border-main": "#2c4a36",
+        "--accent-main": "#47b844",
+        "--text-main": "#e9f2eb",
+        "--text-muted": "#7e9986",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(255, 92, 141, 0.16)",
+        "--accent-shadow": "rgba(71, 184, 68, 0.35)"
+      },
+      {
+        "--bg-main": "#161412",
+        "--bg-glow": "#2a241e",
+        "--bg-surface": "#24201c",
+        "--border-main": "#4d4237",
+        "--accent-main": "#c96a4b",
+        "--text-main": "#f3ece0",
+        "--text-muted": "#9c907f",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(201, 106, 75, 0.16)",
+        "--accent-shadow": "rgba(201, 106, 75, 0.35)"
+      },
+      {
+        "--bg-main": "#141224",
+        "--bg-glow": "#262147",
+        "--bg-surface": "#221f3b",
+        "--border-main": "#463f70",
+        "--accent-main": "#f2a7c6",
+        "--text-main": "#eae6f7",
+        "--text-muted": "#968fb8",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(155, 184, 255, 0.14)",
+        "--accent-shadow": "rgba(242, 167, 198, 0.32)"
+      },
+      {
+        "--bg-main": "#0c0f14",
+        "--bg-glow": "#192230",
+        "--bg-surface": "#161b24",
+        "--border-main": "#384152",
+        "--accent-main": "#c8a96e",
+        "--text-main": "#e8ecf2",
+        "--text-muted": "#858f9f",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(91, 192, 235, 0.14)",
+        "--accent-shadow": "rgba(200, 169, 110, 0.35)"
+      },
+      {
+        "--bg-main": "#1a2233",
+        "--bg-glow": "#283654",
+        "--bg-surface": "#26324a",
+        "--border-main": "#43567a",
+        "--accent-main": "#ffb703",
+        "--text-main": "#f8fafc",
+        "--text-muted": "#92a4c4",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(251, 86, 7, 0.18)",
+        "--accent-shadow": "rgba(255, 183, 3, 0.32)"
+      },
+      {
+        "--bg-main": "#18120c",
+        "--bg-glow": "#2b1f14",
+        "--bg-surface": "#231a12",
+        "--border-main": "#5c432b",
+        "--accent-main": "#e63946",
+        "--text-main": "#f6ece1",
+        "--text-muted": "#a38d76",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(42, 157, 143, 0.18)",
+        "--accent-shadow": "rgba(230, 57, 70, 0.35)"
+      },
+      {
+        "--bg-main": "#111111",
+        "--bg-glow": "#242424",
+        "--bg-surface": "#1d1d1d",
+        "--border-main": "#404040",
+        "--accent-main": "#ffe600",
+        "--text-main": "#fafafa",
+        "--text-muted": "#8f8f8f",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(255, 46, 46, 0.2)",
+        "--accent-shadow": "rgba(255, 230, 0, 0.32)"
+      },
+      {
+        "--bg-main": "#0d0e14",
+        "--bg-glow": "#1d2133",
+        "--bg-surface": "#171924",
+        "--border-main": "#3a4256",
+        "--accent-main": "#c81d3a",
+        "--text-main": "#e6e8f0",
+        "--text-muted": "#7a8296",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(200, 29, 58, 0.14)",
+        "--accent-shadow": "rgba(200, 29, 58, 0.45)"
+      },
+      {
+        "--bg-main": "#0a0a0d",
+        "--bg-glow": "#241319",
+        "--bg-surface": "#16161d",
+        "--border-main": "#3c3847",
+        "--accent-main": "#ff3b1f",
+        "--text-main": "#f2f0f5",
+        "--text-muted": "#8d8699",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(255, 59, 31, 0.16)",
+        "--accent-shadow": "rgba(255, 59, 31, 0.4)"
+      },
+      {
+        "--bg-main": "#111226",
+        "--bg-glow": "#222652",
+        "--bg-surface": "#1b1d3d",
+        "--border-main": "#454a85",
+        "--accent-main": "#f7d154",
+        "--text-main": "#eef0ff",
+        "--text-muted": "#8f94c2",
+        "--text-hover": "#ffffff",
+        "--hover-bg": "rgba(74, 168, 255, 0.16)",
+        "--accent-shadow": "rgba(247, 209, 84, 0.35)"
+      }
+    ];
+
+    const chosen = palettes[Math.floor(Math.random() * palettes.length)];
+    const root = document.documentElement;
+    for (const [key, value] of Object.entries(chosen)) {
+      root.style.setProperty(key, value);
+    }
+  </script>
+
+</body>
+</html>
